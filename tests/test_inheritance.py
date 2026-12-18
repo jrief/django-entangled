@@ -178,3 +178,20 @@ def test_form_meta():
     assert options.retangled_fields ==  {'active': 'active', 'author': 'author', 'description': 'description'}
 
     assert options.fields == ['name', 'active', 'description', 'author', 'properties']
+
+
+@pytest.mark.django_db
+def test_form_with_plain_mixin():
+    class PlainMixin:
+        pass
+
+    class MixedProductForm(PlainMixin, ProductForm):
+        pass
+
+    form = MixedProductForm()
+    assert isinstance(form.instance, Product)
+    assert form._meta.fields == ProductForm._meta.fields
+    assert form._meta.untangled_fields == ['name']
+    assert form._meta.entangled_fields == ProductForm._meta.entangled_fields
+    assert form._meta.entangled_fields is not ProductForm._meta.entangled_fields
+    assert list(form.fields) == list(ProductForm.base_fields)

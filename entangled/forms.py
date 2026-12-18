@@ -42,6 +42,18 @@ class EntangledField(Field):
 
 class EntangledFormMetaclass(ModelFormMetaclass):
     def __new__(cls, class_name, bases, attrs):
+        # A plain mixin adds no form options. Let Django inherit Meta and
+        # reuse the single form's already resolved field mappings.
+        if "Meta" not in attrs:
+            form_bases = [base for base in bases if isinstance(base, EntangledFormMetaclass)]
+            if len(form_bases) == 1 and form_bases[0]._meta.model is not None:
+                new_class = super().__new__(cls, class_name, bases, attrs)
+                options = form_bases[0]._meta
+                new_class._meta.untangled_fields = list(options.untangled_fields)
+                new_class._meta.entangled_fields = deepcopy(options.entangled_fields)
+                new_class._meta.retangled_fields = deepcopy(options.retangled_fields)
+                return new_class
+
         attrs.setdefault("Meta", type("Meta", (), {}))
         untangled_fields = list(getattr(attrs["Meta"], "untangled_fields", []))
         entangled_fields = deepcopy(getattr(attrs["Meta"], "entangled_fields", {}))
